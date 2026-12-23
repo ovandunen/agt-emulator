@@ -1,0 +1,14 @@
+FROM quay.io/quarkus/ubi9-quarkus-mandrel-builder-image:jdk-21 AS build
+USER root
+WORKDIR /src
+COPY pom.xml mvnw ./
+COPY .mvn .mvn
+COPY src src
+RUN ./mvnw -q -DskipTests -Dnative package
+
+FROM registry.access.redhat.com/ubi9/ubi-micro:9.5
+WORKDIR /app
+COPY --from=build /src/target/*-runner /app/application
+USER 1001
+EXPOSE 8080
+ENTRYPOINT ["/app/application", "-Dquarkus.http.host=0.0.0.0"]

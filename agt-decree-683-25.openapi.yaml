@@ -1,0 +1,911 @@
+openapi: 3.0.3
+info:
+  title: AGT Facturacao Electronica, as defined in Decree 683/25
+  version: 683-25
+  description: Unofficial transcription of Annex I. Not published by AGT. The decree gives no server URLs or authentication.
+    Result objects are shown unwrapped where the decree does not show the JSON nesting. AGT web pages differ in
+    places.
+paths:
+  /registarFactura:
+    post:
+      description: Decree 683/25, gazette pages 19166-19176
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionGUID
+                - numberOfEntries
+                - documents
+                properties:
+                  submissionGUID:
+                    type: string
+                    format: uuid
+                  numberOfEntries:
+                    type: integer
+                  documents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Document'
+                    maxItems: 30
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - requestID
+                properties:
+                  requestID:
+                    type: string
+                    maxLength: 15
+        '400':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorList'
+  /obterEstado:
+    post:
+      description: Decree 683/25, gazette pages 19176-19179
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionId
+                - jwsSignature
+                - requestID
+                properties:
+                  submissionId:
+                    type: string
+                    description: Assigned by the service bus, format xxxxx-99999999-9999
+                  jwsSignature:
+                    type: string
+                    description: 'Signs: taxRegistrationNumber, requestID'
+                  requestID:
+                    type: string
+                    maxLength: 15
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - requestID
+                - resultCode
+                properties:
+                  requestID:
+                    type: string
+                    maxLength: 15
+                  resultCode:
+                    type: integer
+                    enum:
+                    - 0
+                    - 1
+                    - 2
+                    - 7
+                    - 8
+                    - 9
+                  documentStatusList:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - documentNo
+                      - documentStatus
+                      properties:
+                        documentNo:
+                          type: string
+                          maxLength: 60
+                        documentStatus:
+                          type: string
+                          enum:
+                          - V
+                          - I
+                          - P
+                        errorList:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/ErrorEntry'
+        '400':
+          description: E96
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '422':
+          description: E95, E96 or E97
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '429':
+          description: E98
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+  /listarFacturas:
+    post:
+      description: Decree 683/25, gazette pages 19179-19181
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionId
+                - jwsSignature
+                - queryStartDate
+                - queryEndDate
+                properties:
+                  submissionId:
+                    type: string
+                    description: Assigned by the service bus, format xxxxx-99999999-9999
+                  jwsSignature:
+                    type: string
+                    description: 'Signs: taxRegistrationNumber, queryStartDate, queryEndDate'
+                  queryStartDate:
+                    type: string
+                    format: date
+                  queryEndDate:
+                    type: string
+                    format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - documentResultCount
+                - documentResultList
+                properties:
+                  documentResultCount:
+                    type: integer
+                  documentResultList:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - documentNo
+                      - documentDate
+                      properties:
+                        documentNo:
+                          type: string
+                          maxLength: 60
+                        documentDate:
+                          type: string
+                          format: date
+        '400':
+          description: E96 malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '422':
+          description: E94 tax number mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '429':
+          description: E98 too many repeated requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+  /consultarFactura:
+    post:
+      description: Decree 683/25, gazette pages 19181-19183
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionId
+                - jwsSignature
+                - documentNo
+                properties:
+                  submissionId:
+                    type: string
+                    description: Assigned by the service bus, format xxxxx-99999999-9999
+                  jwsSignature:
+                    type: string
+                    description: 'Signs: taxRegistrationNumber, documentNo'
+                  documentNo:
+                    type: string
+                    maxLength: 60
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - documentNo
+                - documents
+                properties:
+                  documentNo:
+                    type: string
+                    maxLength: 60
+                  validationStatus:
+                    type: string
+                    enum:
+                    - V
+                    - P
+                  documents:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          description: E96 malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '422':
+          description: E94 tax number mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '429':
+          description: E98 too many repeated requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+  /solicitarSerie:
+    post:
+      description: Decree 683/25, gazette pages 19183-19185
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionId
+                - jwsSignature
+                - seriesCode
+                - seriesYear
+                - documentType
+                - firstDocumentNumber
+                properties:
+                  submissionId:
+                    type: string
+                    description: Assigned by the service bus, format xxxxx-99999999-9999
+                  jwsSignature:
+                    type: string
+                    description: 'Signs: taxRegistrationNumber, seriesCode, seriesYear, documentType, firstDocumentNumber'
+                  seriesCode:
+                    type: string
+                    minLength: 3
+                    maxLength: 60
+                  seriesYear:
+                    type: integer
+                  documentType:
+                    type: string
+                    enum:
+                    - FA
+                    - FT
+                    - FR
+                    - FG
+                    - AC
+                    - AR
+                    - TV
+                    - RC
+                    - RG
+                    - RE
+                    - ND
+                    - NC
+                    - AF
+                    - RP
+                    - RA
+                    - CS
+                    - LD
+                  firstDocumentNumber:
+                    type: integer
+                    minimum: 1
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - resultCode
+                properties:
+                  resultCode:
+                    type: integer
+                    enum:
+                    - 0
+                    - 1
+        '400':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorList'
+  /listarSeries:
+    post:
+      description: Decree 683/25, gazette pages 19185-19189
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionId
+                - jwsSignature
+                properties:
+                  submissionId:
+                    type: string
+                    description: Assigned by the service bus, format xxxxx-99999999-9999
+                  jwsSignature:
+                    type: string
+                    description: 'Signs: taxRegistrationNumber, documentNo (as printed; no documentNo input exists)'
+                  seriesCode:
+                    type: string
+                    minLength: 3
+                    maxLength: 60
+                  seriesYear:
+                    type: integer
+                  documentType:
+                    type: string
+                    enum:
+                    - FA
+                    - FT
+                    - FR
+                    - FG
+                    - AC
+                    - AR
+                    - TV
+                    - RC
+                    - RG
+                    - RE
+                    - ND
+                    - NC
+                    - AF
+                    - RP
+                    - RA
+                    - CS
+                    - LD
+                  seriesStatus:
+                    type: string
+                    enum:
+                    - A
+                    - U
+                    - F
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - seriesResultCount
+                - seriesInfo
+                properties:
+                  seriesResultCount:
+                    type: integer
+                  seriesInfo:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - seriesCreationDate
+                      - firstDocumentCreated
+                      - invoicingMethod
+                      properties:
+                        seriesCode:
+                          type: string
+                          minLength: 3
+                          maxLength: 60
+                        seriesYear:
+                          type: integer
+                        documentType:
+                          type: string
+                          enum:
+                          - FA
+                          - FT
+                          - FR
+                          - FG
+                          - AC
+                          - AR
+                          - TV
+                          - RC
+                          - RG
+                          - RE
+                          - ND
+                          - NC
+                          - AF
+                          - RP
+                          - RA
+                          - CS
+                          - LD
+                        seriesStatus:
+                          type: string
+                          enum:
+                          - A
+                          - U
+                          - F
+                        seriesCreationDate:
+                          type: string
+                          format: date
+                        firstDocumentCreated:
+                          type: string
+                        lastDocumentCreated:
+                          type: string
+                        invoicingMethod:
+                          type: string
+                          enum:
+                          - FEPC
+                          - FESF
+                          - SF
+        '400':
+          description: E96 malformed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '422':
+          description: E94 tax number mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '429':
+          description: E98 too many repeated requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+  /validarDocumento:
+    post:
+      description: Decree 683/25, gazette pages 19189-19192
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                required:
+                - submissionId
+                - jwsSignature
+                - documentNo
+                - action
+                properties:
+                  submissionId:
+                    type: string
+                    description: Assigned by the service bus, format xxxxx-99999999-9999
+                  jwsSignature:
+                    type: string
+                    description: 'Signs: taxRegistrationNumber, documentNo'
+                  documentNo:
+                    type: string
+                    maxLength: 60
+                  action:
+                    type: string
+                    enum:
+                    - C
+                    - R
+                  deductibleVATPercentage:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - actionResultCode
+                - documentStatusCode
+                properties:
+                  actionResultCode:
+                    type: string
+                    enum:
+                    - C_OK
+                    - R_OK
+                    - C_NOK
+                    - R_NOK
+                  documentStatusCode:
+                    type: string
+                    enum:
+                    - S_A
+                    - S_C
+                    - S_I
+                    - S_RG
+                    - S_RJ
+                    - S_V
+                  errorList:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ErrorEntry'
+        '400':
+          description: E96
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+        '422':
+          description: E94
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEntry'
+components:
+  schemas:
+    SoftwareInfo:
+      type: object
+      required:
+      - softwareInfoDetail
+      - jwsSoftwareSignature
+      properties:
+        softwareInfoDetail:
+          type: object
+          required:
+          - productId
+          - productVersion
+          - softwareValidationNumber
+          properties:
+            productId:
+              type: string
+            productVersion:
+              type: string
+            softwareValidationNumber:
+              type: string
+        jwsSoftwareSignature:
+          type: string
+          description: JWS signature. The decree states length 256 (to be confirmed with AGT).
+    Envelope:
+      type: object
+      required:
+      - schemaVersion
+      - taxRegistrationNumber
+      - submissionTimeStamp
+      - softwareInfo
+      properties:
+        schemaVersion:
+          type: string
+          example: '1.0'
+        taxRegistrationNumber:
+          type: string
+          maxLength: 15
+        submissionTimeStamp:
+          type: string
+          format: date-time
+        softwareInfo:
+          $ref: '#/components/schemas/SoftwareInfo'
+    Tax:
+      type: object
+      required:
+      - taxType
+      - taxCountryRegion
+      properties:
+        taxType:
+          type: string
+          enum:
+          - IVA
+          - IS
+          - IEC
+          - NS
+        taxCountryRegion:
+          type: string
+          minLength: 2
+          maxLength: 6
+        taxCode:
+          type: string
+          minLength: 2
+          maxLength: 10
+        taxBase:
+          type: number
+          minimum: 0
+        taxPercentage:
+          type: number
+          minimum: 0
+        taxAmount:
+          type: number
+          minimum: 0
+        taxContribution:
+          type: number
+          minimum: 0
+        taxExemptionCode:
+          type: string
+          minLength: 3
+          maxLength: 3
+    Line:
+      type: object
+      required:
+      - lineNumber
+      - productCode
+      - productDescription
+      - quantity
+      - unitOfMeasure
+      - unitPrice
+      - unitPriceBase
+      - settlementAmount
+      properties:
+        lineNumber:
+          type: integer
+          minimum: 1
+        productCode:
+          type: string
+          minLength: 1
+          maxLength: 60
+        productDescription:
+          type: string
+          minLength: 1
+          maxLength: 200
+        quantity:
+          type: number
+          minimum: 0
+        unitOfMeasure:
+          type: string
+          minLength: 1
+          maxLength: 20
+        unitPrice:
+          type: number
+          minimum: 0
+        unitPriceBase:
+          type: number
+          minimum: 0
+        referenceInfo:
+          type: object
+          required:
+          - reference
+          properties:
+            reference:
+              type: string
+              minLength: 1
+              maxLength: 60
+            reason:
+              type: string
+              maxLength: 60
+        debitAmount:
+          type: number
+          minimum: 0
+        creditAmount:
+          type: number
+          minimum: 0
+        taxes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tax'
+        settlementAmount:
+          type: number
+          minimum: 0
+    Totals:
+      type: object
+      required:
+      - taxPayable
+      - netTotal
+      - grossTotal
+      properties:
+        taxPayable:
+          type: number
+        netTotal:
+          type: number
+        grossTotal:
+          type: number
+        currency:
+          type: object
+          required:
+          - currencyCode
+          - currencyAmount
+          - exchangeRate
+          properties:
+            currencyCode:
+              type: string
+              minLength: 3
+              maxLength: 3
+            currencyAmount:
+              type: number
+              minimum: 0
+            exchangeRate:
+              type: number
+              minimum: 0
+    Document:
+      type: object
+      required:
+      - documentNo
+      - documentStatus
+      - jwsDocumentSignature
+      - documentDate
+      - documentType
+      - systemEntryDate
+      - customerCountry
+      - customerTaxID
+      - companyName
+      - documentTotals
+      properties:
+        documentNo:
+          type: string
+          minLength: 8
+          maxLength: 60
+        documentStatus:
+          type: string
+          enum:
+          - N
+          - S
+          - A
+          - R
+          - C
+        documentCancelReason:
+          type: string
+          enum:
+          - I
+          - N
+        rejectedDocumentNo:
+          type: string
+          minLength: 8
+          maxLength: 60
+        jwsDocumentSignature:
+          type: string
+          description: JWS signature. The decree states length 256 (to be confirmed with AGT).
+        documentDate:
+          type: string
+          format: date
+        documentType:
+          type: string
+          enum:
+          - FA
+          - FT
+          - FR
+          - FG
+          - AC
+          - AR
+          - TV
+          - RC
+          - RG
+          - RE
+          - ND
+          - NC
+          - AF
+          - RP
+          - RA
+          - CS
+          - LD
+        eacCode:
+          type: string
+          minLength: 5
+          maxLength: 5
+        systemEntryDate:
+          type: string
+          format: date-time
+        customerCountry:
+          type: string
+          minLength: 2
+          maxLength: 2
+        customerTaxID:
+          type: string
+          minLength: 1
+          maxLength: 50
+        companyName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        paymentReceipt:
+          type: object
+          required:
+          - sourceDocuments
+          properties:
+            sourceDocuments:
+              type: array
+              items:
+                type: object
+                required:
+                - lineNo
+                - sourceDocumentID
+                properties:
+                  lineNo:
+                    type: integer
+                    minimum: 1
+                  sourceDocumentID:
+                    type: object
+                    required:
+                    - OriginatingON
+                    - documentDate
+                    properties:
+                      OriginatingON:
+                        type: string
+                        minLength: 1
+                        maxLength: 60
+                      documentDate:
+                        type: string
+                        format: date
+                  debitAmount:
+                    type: number
+                    minimum: 0
+                  creditAmount:
+                    type: number
+                    minimum: 0
+        documentTotals:
+          $ref: '#/components/schemas/Totals'
+        withholdingTaxList:
+          type: array
+          items:
+            type: object
+            required:
+            - withholdingTaxType
+            - withholdingTaxAmount
+            properties:
+              withholdingTaxType:
+                type: string
+                maxLength: 3
+              withholdingTaxDescription:
+                type: string
+                maxLength: 120
+              withholdingTaxAmount:
+                type: number
+    ErrorList:
+      type: object
+      required:
+      - errorList
+      properties:
+        errorList:
+          type: array
+          items:
+            type: object
+            required:
+            - idError
+            - descriptionError
+            properties:
+              idError:
+                type: string
+              descriptionError:
+                type: string
+              documentNo:
+                type: string
+    ErrorEntry:
+      type: object
+      required:
+      - errorCode
+      - errorDescription
+      properties:
+        errorCode:
+          type: string
+          minLength: 3
+          maxLength: 3
+        errorDescription:
+          type: string
+          maxLength: 100
