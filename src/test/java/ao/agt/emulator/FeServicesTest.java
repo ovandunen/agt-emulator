@@ -126,7 +126,9 @@ class FeServicesTest {
         given().contentType(ContentType.JSON)
                 .body("{\"taxRegistrationNumber\":\"" + NIF + "\",\"seriesYear\":2026,\"documentType\":\"FT\",\"seriesCode\":\"FT2026B\",\"firstDocumentNumber\":1}")
                 .post("/sigt/fe/v1/solicitarSerie")
-                .then().statusCode(200).body("resultCode", equalTo(1)).body("seriesFEResult.seriesCode", equalTo("FT2026B"));
+                .then().statusCode(200).body("resultCode", equalTo(1)).body("seriesFEResult.seriesCode", equalTo("FT2026B"))
+                .body("seriesFEResult.firstDocumentNo", equalTo("FT FT2026B/1"))
+                .body("seriesFEResult.lastDocumentNo", equalTo("FT FT2026B/999999"));
 
         given().contentType(ContentType.JSON)
                 .body("{\"taxRegistrationNumber\":\"" + NIF + "\",\"documentType\":\"FT\"}")
@@ -199,7 +201,7 @@ class FeServicesTest {
                 : "\"debitAmount\":" + debit;
         String net = credit != null ? credit : debit;
         String reference = "NC".equals(type) ? ",\"referenceInfo\":{\"reference\":\"FT " + SERIES + "/1\",\"reason\":\"correcção\"}" : "";
-        return "{\"documentNo\":\"" + documentNo + "\",\"documentStatus\":\"N\",\"documentDate\":\"2026-12-23\",\"documentType\":\"" + type
+        return "{\"documentNo\":\"" + documentNo + "\",\"documentStatus\":\"N\",\"documentDate\":\"" + java.time.LocalDate.now() + "\",\"documentType\":\"" + type
                 + "\",\"customerTaxID\":\"" + BUYER + "\",\"customerCountry\":\"AO\",\"companyName\":\"Cliente\""
                 + reference
                 + ",\"lines\":[{\"lineNumber\":1,\"productCode\":\"P1\",\"productDescription\":\"Serviço\",\"quantity\":1,\"unitOfMeasure\":\"UN\","
