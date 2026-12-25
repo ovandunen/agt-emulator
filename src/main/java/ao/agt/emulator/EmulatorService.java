@@ -86,7 +86,9 @@ public class EmulatorService {
         if (submission.isBlank()) {
             throw list(400, "E96", "submissionUUID em falta");
         }
-        if (!body.has("numberOfEntries") || !body.get("numberOfEntries").canConvertToInt()) {
+        if (!body.has("numberOfEntries")
+                || !(body.get("numberOfEntries").canConvertToInt()
+                || body.get("numberOfEntries").asText("").matches("[0-9]+"))) {
             throw list(400, "E96", "numberOfEntries em falta");
         }
         List<JsonNode> documents = Json.array(body, "documents");
@@ -342,6 +344,12 @@ public class EmulatorService {
         series.created = clock.now().toString();
         series.firstDocument = type + " " + code + "/" + firstNumber;
         series.lastDocument = "";
+        try {
+            int first = Integer.parseInt(firstNumber);
+            series.lastDocument = type + " " + code + "/" + (first + series.authorized - 1);
+        } catch (NumberFormatException ignored) {
+            series.lastDocument = "";
+        }
         store.series.put(nif + "|" + code, series);
         audit.write("solicitarSerie", nif + " " + code);
         ObjectNode result = Json.object();
